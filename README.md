@@ -27,7 +27,7 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
    | 设置 | `Ctrl+,` | 直接打开 DSH 自己的「设置」窗口（不经过账号菜单） |
 
 4. 「重启 DSH」下面有一条分栏线，跟原生菜单的分隔线同一位置、同一颜色、同一粗细。
-5. 点「重启 DSH」（或按 `Ctrl+R`）之后，整个窗口先盖上一层和 DSH 冷启动同款的启动页：上方 `HARNESS` 字标、中间游动的鲸鱼、下方 `Loading plugins…`；白底（深色主题为深灰底），不虚化、不带中文。幕布在发请求之前就铺上，所以真正关窗口之前那一段不会留白；请求被拒时会在 8 秒内自动收起，不会把界面锁死。
+5. 点「重启 DSH」（或按 `Ctrl+R`）之后，整个界面先盖上一层和 DSH 冷启动同款的启动页：上方 `HARNESS` 字标、中间游动的鲸鱼、下方 `Loading plugins…`；白底（深色主题为深灰底），不虚化、不带中文。幕布在发请求之前就铺上，所以真正关窗口之前那一段不会留白；请求被拒时会在 8 秒内自动收起，不会把界面锁死。
 
 ## 快捷键
 
@@ -49,7 +49,7 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
 
 ## 重启幕布
 
-- 幕布是客户端在窗口里铺的一层 `position: fixed; inset: 0` 的 div，层级高于设置窗口和菜单，低于窗口标题栏与原生模态窗口。
+- 幕布是客户端在窗口里铺的一层 `position: fixed; inset: 0` 的 div，层级高于设置窗口和菜单；窗口右上角的系统按钮由窗口框架绘制，不会被盖住。
 - 构图照 DSH 启动页的实测值：`HARNESS` 16px / 600 字重 / `letter-spacing: .08em`，卡片 `gap: 16px`、整体垂直居中，下方 `Loading plugins…` 12px 灰字；鲸鱼容器 150×78，保持启动页的三段式节奏。
 - 鲸鱼 SVG 直接内联进 `client.js`（约 20KB，不额外请求）；黑色描边改成 `currentColor`，深色主题自动变白；所有 class / id / keyframes 都带 `dsh-` 前缀，不污染宿主样式；`prefers-reduced-motion: reduce` 时停掉动画。
 - 8 秒兜底：请求被拒或宿主没有退出时，幕布自动收起，不把界面锁死。
