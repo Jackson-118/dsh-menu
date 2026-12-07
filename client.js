@@ -8,8 +8,9 @@
  *
  * Both pop-ups are drawn here: the host half of this plugin runs in the DSH node
  * service, not in the Electron main process, so it has no `Menu` to pop up with.
- * The menu follows the native metrics (12px label, 24px row, 4px panel padding);
- * the resource panel is our own card in the app palette.
+ * The menu copies the Windows menu metrics of the shell itself: 12px label,
+ * 28px row, 12/11px panel padding, 20/22px item padding, 10px column gap and a
+ * 17px separator block with a #d3e3fd hairline.
  */
 window.__ModuleLoader__.load({
   id: '@manbaout-08/dsh-menu',
@@ -27,31 +28,25 @@ window.__ModuleLoader__.load({
   position: fixed;
   z-index: 2147483000;
   width: max-content;
-  padding: 4px;
+  min-width: 110px;
+  padding: 12px 0 11px;
   box-sizing: border-box;
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--dsw-alias-bg-layer-1, #ffffff);
-  border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .08));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .14), 0 1px 4px rgba(0, 0, 0, .06);
-  font-family: var(--dsw-font-family, 'Microsoft YaHei UI', 'Segoe UI', system-ui, sans-serif);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .10), 0 12px 30px rgba(0, 0, 0, .18);
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', var(--dsw-font-family), sans-serif;
   font-size: 12px;
   color: var(--dsw-alias-label-primary, #1f1f1f);
   -webkit-app-region: no-drag;
-  animation: dsh-menu-pop .1s ease-out both;
-}
-@keyframes dsh-menu-pop {
-  from { opacity: 0; transform: translateY(-2px); }
-  to { opacity: 1; transform: none; }
 }
 #${POPUP_ID} [role=menuitem] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  min-width: 132px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 4px;
+  gap: 10px;
+  height: 28px;
+  padding: 0 22px 0 20px;
+  border-radius: 0;
   font-size: 12px;
   line-height: 1;
   cursor: default;
@@ -59,16 +54,31 @@ window.__ModuleLoader__.load({
   white-space: nowrap;
 }
 #${POPUP_ID} [role=menuitem]:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, .06));
+  background: #f2f2f2;
 }
 #${POPUP_ID} .dsh-menu-accel {
-  color: var(--dsw-alias-label-secondary, #6b6b6b);
+  color: #5c5c5c;
   font-size: 12px;
 }
 #${POPUP_ID} .dsh-menu-sep {
-  height: 0;
-  margin: 4px -4px;
-  border-top: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .09));
+  display: flex;
+  align-items: center;
+  height: 17px;
+}
+#${POPUP_ID} .dsh-menu-sep::after {
+  content: '';
+  width: 100%;
+  height: 1px;
+  background: #d3e3fd;
+}
+html[data-ds-dark-theme] #${POPUP_ID} [role=menuitem]:hover {
+  background: rgba(255, 255, 255, .09);
+}
+html[data-ds-dark-theme] #${POPUP_ID} .dsh-menu-accel {
+  color: #a8a8a8;
+}
+html[data-ds-dark-theme] #${POPUP_ID} .dsh-menu-sep::after {
+  background: rgba(255, 255, 255, .14);
 }
 
 #${PANEL_ID} {
@@ -616,8 +626,25 @@ window.__ModuleLoader__.load({
       }
 
       document.body.append(popup)
+      sizePopup(popup)
       place(anchor)
       return popup
+    }
+
+    // Native menus size the panel from the widest label plus the widest
+    // accelerator, with a fixed 20/22px side padding and a 10px column gap.
+    // Measuring here keeps our panel the same width as the shell menu for the
+    // same strings instead of guessing a min-width.
+    function sizePopup(popup) {
+      const context = document.createElement('canvas').getContext('2d')
+      const style = getComputedStyle(popup)
+      if (context !== null) {
+        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+        const widest = (key) => Math.max(...ITEMS.map((entry) => context.measureText(entry[key] || '').width))
+        const label = Math.ceil(widest('label'))
+        const accel = Math.ceil(widest('accel'))
+        popup.style.width = `${label + 10 + accel + 42}px`
+      }
     }
 
     function install() {
