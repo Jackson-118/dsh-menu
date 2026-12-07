@@ -475,12 +475,28 @@ html[data-ds-dark-theme] #${OVERLAY_ID} .dsh-restart-sub {
 
     /* ------------------------------------------------------------- settings */
 
-    // Settings is a dialog behind the account menu at the sidebar's bottom-left
-    // (the same one the shell's own Ctrl+, opens). It has no URL and no public
-    // opener, so the menu item replays the gesture a person would make: the
-    // account row first, then its 「设置」 entry.
+    // Settings is a dialog owned by the shell's sidebar launcher. It has no URL
+    // and no public opener, but the launcher's React props carry the shell's own
+    // `openSettings`; calling it opens the dialog directly. Replaying the
+    // avatar-menu gesture instead would flash that menu for a moment first, so
+    // the click dance stays only as a fallback for a shell build whose React
+    // fiber we cannot read.
     function settingsOpen() {
       return findByText(/账号与余额/, 'div,p,span,button,h1,h2,h3') !== null
+    }
+
+    function settingsOpener() {
+      for (const seed of document.querySelectorAll('[data-inset]')) {
+        const key = Object.keys(seed).find((name) => name.startsWith('__reactFiber$'))
+        if (key === undefined) continue
+        let fiber = seed[key]
+        for (let depth = 0; fiber !== null && fiber !== undefined && depth < 30; depth += 1) {
+          const props = fiber.memoizedProps
+          if (props !== null && typeof props === 'object' && typeof props.openSettings === 'function') return props.openSettings
+          fiber = fiber.return
+        }
+      }
+      return null
     }
 
     function menuEntry() {
@@ -525,6 +541,19 @@ html[data-ds-dark-theme] #${OVERLAY_ID} .dsh-restart-sub {
       // Two clicks landing within one gesture would open two dialogs.
       if (Date.now() - lastSettingsAt < 400) return
       lastSettingsAt = Date.now()
+
+      const direct = settingsOpener()
+      if (direct !== null) {
+        try {
+          direct()
+          for (let attempt = 0; attempt < 8; attempt += 1) {
+            await sleep(100)
+            if (settingsOpen()) return
+          }
+        } catch (error) {
+          console.warn('[dsh-restart] direct settings open failed', error)
+        }
+      }
 
       const targets = footerTargets()
       for (const entry of targets) {
