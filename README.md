@@ -1,0 +1,84 @@
+# dsh-menu
+
+给 DSH 桌面端加一个「菜单」：窗口标题栏「编辑」右边多一个「菜单」按钮，点开三项——`重启 DSH`、`资源占用`、`设置`。
+
+> 只支持 **Windows 桌面端**（`DeepSeek Harness.exe`）。在 `dsh web` 或 Linux / macOS 上装它，没有标题栏菜单条可挂，也不会误杀进程。
+
+## 装
+
+```bash
+dsh plugin --profile desktop add @manbaout-08/dsh-menu
+```
+
+或者在插件市场的「发现」里搜 `dsh-menu`。
+
+装完重启一次 DSH，标题栏「编辑」右边就会出现「菜单」。
+
+## 它做了什么
+
+1. 「菜单」按钮插进窗口自己的标题栏菜单条（和 `应用` / `编辑` 同一排、同一套寸与悬停规则）。
+2. 弹窗由客户端绘制，尺寸和位置都跟软件自带菜单对齐：`12px` 字号、`24px` 行高、`4px` 内边距、`6px` 圆角，左边缘贴在按钮左侧、上边缘贴在按钮下方，宽度按内容自适应，不会比「编辑」那张菜单大一号。
+3. 三项：
+
+   | 条目 | 快捷键 | 做什么 |
+   | --- | --- | --- |
+   | 重启 DSH | `Ctrl+R` | 立即关掉并重新拉起整个桌面端 |
+   | 资源占用 | — | 打开 DSH 进程的内存 / CPU 面板 |
+   | 设置 | `Ctrl+Alt+S` | 打开 DSH 自己的「设置」窗口 |
+
+4. 「重启 DSH」下面有一条分栏线，跟原生菜单的分隔线同一套尺寸。
+
+## 快捷键
+
+两条快捷键都注册进 **DSH 自己的快捷键服务**（`shortcuts.register`），不是网页层的 `keydown` 监听：
+
+- 桌面壳会在主进程的 `before-input-event` 里先命中已注册的命令，把按键从 Chromium 手里截下来（`Ctrl+R` 原本会刷新页面），再交回渲染层执行命令，所以按下去不会触发网页刷新。
+- 命令分组叫「菜单」，在 DSH 的快捷键设置里能看到，也能改。
+- 注册用中性默认值（`Ctrl+Alt+F12` / `Ctrl+Alt+F11`）先占位，再用 `shortcuts.edit` 写用户级绑定到 `desktop:windows`，这样不会跟内置命令的默认值撞车、不会让插件包启动失败。
+- 为什么设置是 `Ctrl+Alt+S` 而不是 `Ctrl+Shift+S`：`Ctrl+Shift+S` 在 Chromium 里是「网页另存为」，按键在到达主进程的 `before-input-event` 之前就被浏览器进程吃掉了，插件层拿不到；`Ctrl+Alt+S` 没有这个冲突，实测可用。
+
+## 重启怎么做的
+
+点下去立即重启：宿主启动一个脱离进程组的 node 助手 `restart-helper.js`，由它 `taskkill` 掉 `DeepSeek Harness.exe`，轮询到进程真的没了，再让系统外壳（`explorer.exe`）把应用拉起来。
+
+- 这里不能用 `Start-Process`：宿主把子进程放在随退出关闭的 Job 里，助手是宿主的子进程，它拉起的应用会跟着 Job 一起被清掉，表现就是「关掉了，再也没回来」。经系统外壳启动的进程不在那个 Job 里，能活下来。
+
+进程名不是写死的：助手用当前可执行文件的文件名去匹配，并且只接受名字里带 `deepseek` / `harness` 的镜像，避免在别的环境里把所有 node 进程一起杀掉。
+
+## 资源占用怎么做的
+
+- 面板打开时才采样：宿主常驻一个 PowerShell 子进程，每 2 秒输出一行 JSON（各进程 pid / ppid / 内存 / 内核与用户态时间，整机总内存与可用内存）。
+- Node 侧读这行数据，用两次样本的 CPU 时间差除以时间差、再除以逻辑核心数，得到瞬时 CPU 百分比；内存直接取工作集。
+- 分组按命令行判断：`--type=renderer` → 界面，`--type=gpu-process` → 图形加速，带 `dsh-desktop-host` → 插件宿主，`--type=utility` → 辅助进程，`--type=crashpad-handler` → 崩溃处理，其余 `--type=` → 其他，没有 `--type` → 主进程。
+- 面板配色跟 DSH 自己的设置窗口一致（中性灰蓝、无高饱和色块），关掉后采样器 12 秒内自动退出，平时不占 CPU。
+
+## 设置怎么打开的
+
+不跳插件页，也不自己造设置界面：客户端会在左侧栏底部找到账号行，点开它的小菜单，再点里面的「设置」，打开的正是 DSH 原生的设置窗口（账号与余额 / 通用设置 / 模型 / 内置插件 / Agent 预设 / 桌宠配置 / 插件市场）。
+
+## 路由
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `POST` | `/dsh-restart/restart` | 立即重启：拉起助手，关闭并重新打开桌面端 |
+| `GET` | `/dsh-restart/resources` | 取一份资源采样（面板每 2 秒调一次） |
+
+## 注意
+
+- 这是**立即重启**：正在跑的那一轮会被中断。
+- 只在 Windows 桌面端有效；`dsh web` 部署里没有这条标题栏。
+- 日志在 `%TEMP%\dsh-restart-host.log` 和 `%TEMP%\dsh-restart-helper.log`，重启没反应就看这两个文件。
+
+## Compatibility
+
+- DSH `>=0.2.0-rc.2 <0.3.0`
+- profile: `desktop`
+- Node `>=20.18`
+
+## License
+
+MIT
+
+---
+
+A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (`Ctrl+Alt+S`). Windows desktop only.
