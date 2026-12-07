@@ -12,7 +12,7 @@ const root = join(here, '..')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const client = readFileSync(join(root, 'client.js'), 'utf8')
 
-const match = client.match(/__ModuleLoader__\.load\(\{\s*id:\s*'([^']+)'/,)
+const match = client.match(/__ModuleLoader__\.load\(\{\s*id:\s*'([^']+)'/)
 if (match === null) {
   console.error('verify-bundle: client.js has no __ModuleLoader__.load({ id: ... })')
   process.exit(1)
