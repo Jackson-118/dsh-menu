@@ -17,25 +17,26 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
 ## 它做了什么
 
 1. 「菜单」按钮插进窗口自己的标题栏菜单条（和 `应用` / `编辑` 同一排、同一套尺寸与悬停规则）。
-2. 弹窗由客户端绘制，逐项对齐软件自带菜单的实测尺寸：`12px` 字号、`28px` 行高、面板上下 `12 / 11px`、条目左右 `20 / 22px`、标签与快捷键列间距 `10px`、分栏占 `17px`、`14px` 圆角、`#d3e3fd` 分隔线；左边缘贴按钮左侧、上边缘贴按钮下方，宽度 = 最宽标签 + `10px` + 最宽快捷键 + `42px`，和原生菜单同一套算法。
+2. 弹窗由客户端绘制，逐项对齐软件自带菜单的实测尺寸：`12px` 字号、`28px` 行高、面板上下 `12 / 11px`、条目左右 `20 / 22px`、标签与快捷键列间距 `10px`、分栏占 `17px`、`14px` 圆角、`#d3e3fd` 分隔线；左边缘贴按钮左侧、上边缘贴按钮下方，宽度用 `width: max-content` 按同一套内边距量出（最宽标签 + `10px` + 最宽快捷键 + `20 / 22px` 左右内边距），和原生菜单同一套算法。
 3. 三项：
 
    | 条目 | 快捷键 | 做什么 |
    | --- | --- | --- |
    | 重启 DSH | `Ctrl+R` | 立即关掉并重新拉起整个桌面端 |
    | 资源占用 | — | 打开 DSH 进程的内存 / CPU 面板 |
-   | 设置 | `Ctrl+Alt+S` | 打开 DSH 自己的「设置」窗口 |
+   | 设置 | `Ctrl+,` | 打开 DSH 自己的「设置」窗口（用系统自带的加速键） |
 
 4. 「重启 DSH」下面有一条分栏线，跟原生菜单的分隔线同一位置、同一颜色、同一粗细。
 
 ## 快捷键
 
-两条快捷键都注册进 **DSH 自己的快捷键服务**（`shortcuts.register`），不是网页层的 `keydown` 监听：
+只有一条快捷键是插件注册的：`Ctrl+R` = 重启 DSH。
 
-- 桌面壳会在主进程的 `before-input-event` 里先命中已注册的命令，把按键从 Chromium 手里截下来（`Ctrl+R` 原本会刷新页面），再交回渲染层执行命令，所以按下去不会触发网页刷新。
+- 它注册进 **DSH 自己的快捷键服务**（`shortcuts.register`），不是网页层的 `keydown` 监听：桌面壳会在主进程的 `before-input-event` 里先命中已注册的命令，把按键从 Chromium 手里截下来（`Ctrl+R` 原本会刷新页面），再交回渲染层执行命令，所以按下去不会触发网页刷新。
 - 命令分组叫「菜单」，在 DSH 的快捷键设置里能看到，也能改。
-- 注册用中性默认值（`Ctrl+Alt+F12` / `Ctrl+Alt+F11`）先占位，再用 `shortcuts.edit` 写用户级绑定到 `desktop:windows`，这样不会跟内置命令的默认值撞车、不会让插件包启动失败。
-- 为什么设置是 `Ctrl+Alt+S` 而不是 `Ctrl+Shift+S`：`Ctrl+Shift+S` 在 Chromium 里是「网页另存为」，按键在到达主进程的 `before-input-event` 之前就被浏览器进程吃掉了，插件层拿不到；`Ctrl+Alt+S` 没有这个冲突，实测可用。
+- 注册用中性默认值（`Ctrl+Alt+F12`）先占位，再用 `shortcuts.edit` 写用户级绑定到 `desktop:windows`，这样不会跟内置命令的默认值撞车、不会让插件包启动失败。
+
+「设置」不再自己抢快捷键：DSH 本身就有 `Ctrl+,` 打开设置，菜单里只是把这个加速键照原样显示出来，不重复注册、也不额外改用户绑定。点菜单里的「设置」和按 `Ctrl+,` 打开的是同一个窗口。
 
 ## 重启怎么做的
 
@@ -54,7 +55,7 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
 
 ## 设置怎么打开的
 
-不跳插件页，也不自己造设置界面：客户端会在左侧栏底部找到账号行，点开它的小菜单，再点里面的「设置」，打开的正是 DSH 原生的设置窗口（账号与余额 / 通用设置 / 模型 / 内置插件 / Agent 预设 / 桌宠配置 / 插件市场）。
+不跳插件页，也不自己造设置界面：点菜单里的「设置」（或直接按 DSH 自带的 `Ctrl+,`），客户端会在左侧栏底部找到账号行，点开它的小菜单，再点里面的「设置」，打开的正是 DSH 原生的设置窗口（账号与余额 / 通用设置 / 模型 / 内置插件 / Agent 预设 / 桌宠配置 / 插件市场）。
 
 ## 路由
 
@@ -81,4 +82,4 @@ MIT
 
 ---
 
-A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (`Ctrl+Alt+S`). Windows desktop only.
+A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (the shell's own `Ctrl+,`). Windows desktop only.

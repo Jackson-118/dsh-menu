@@ -1,7 +1,7 @@
 {
   "name": "@manbaout-08/dsh-menu",
-  "version": "1.3.1",
-  "description": "Adds a 「菜单」 (Menu) button to the DSH window caption bar: restart the desktop app (Ctrl+R), a per-process memory and CPU panel, and the app's native settings window (Ctrl+Alt+S).",
+  "version": "1.3.2",
+  "description": "Adds a 「菜单」 (Menu) button to the DSH window caption bar: restart the desktop app (Ctrl+R), a per-process memory and CPU panel, and the app's native settings window (the shell's own Ctrl+,).",
   "type": "module",
   "main": "index.js",
   "license": "MIT",

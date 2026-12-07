@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.2
+
+「设置」不再自己抢快捷键，直接用 DSH 自带的 `Ctrl+,`。
+
+- 删掉 `dsh-restart.settings` 这条自定义命令，以及它在 `keybindings.json` 里写的 `Ctrl+Alt+S` 绑定：设置窗口 DSH 本身就能用 `Ctrl+,` 打开，插件没必要再注册一遍、再占一组键
+- 菜单里「设置」后面的加速键改成显示 `Ctrl+,`，跟系统自带的那个一致
+- 顺带清掉网页层 `keydown` 里 `Ctrl+Alt+S` 的分支，以及几处没用到的死代码（`takenBy`、`wired`）
+- `Ctrl+R` = 重启 DSH 保持不变
+
 ## 1.3.1
 
 下拉菜单按 DSH 自带菜单的实测像素重做，不再"看着差不多"。
