@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
     const POPUP_ID = 'dsh-restart-popup'
     const STYLE_ID = 'dsh-restart-menu-style'
     const PANEL_ID = 'dsh-restart-monitor'
+    const OVERLAY_ID = 'dsh-restart-overlay'
     const REFRESH_MS = 2000
 
     const CSS = `
@@ -243,6 +244,70 @@ html[data-ds-dark-theme] #${POPUP_ID} .dsh-menu-sep::after {
   font-size: 11px;
   color: var(--dsw-alias-label-secondary, #6b6b6b);
 }
+/* Restart curtain: the app is about to close, so the whole window turns into a
+   loading surface instead of disappearing mid-click. Neutral ring + one line of
+   text, matching the shell's own muted palette. */
+#${OVERLAY_ID} {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483003;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: rgba(249, 250, 252, .86);
+  -webkit-backdrop-filter: blur(7px) saturate(115%);
+  backdrop-filter: blur(7px) saturate(115%);
+  font-family: var(--dsw-font-family, 'Microsoft YaHei UI', 'Segoe UI', system-ui, sans-serif);
+  color: var(--dsw-alias-label-primary, #1f1f1f);
+  -webkit-app-region: no-drag;
+  cursor: default;
+  user-select: none;
+  animation: dsh-restart-in .18s ease-out both;
+}
+html[data-ds-dark-theme] #${OVERLAY_ID} {
+  background: rgba(18, 20, 25, .86);
+}
+@keyframes dsh-restart-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+#${OVERLAY_ID}.dsh-restart-out {
+  animation: dsh-restart-out .2s ease-in both;
+  pointer-events: none;
+}
+@keyframes dsh-restart-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+#${OVERLAY_ID} .dsh-restart-spin {
+  width: 56px;
+  height: 56px;
+  color: #4a5a72;
+}
+html[data-ds-dark-theme] #${OVERLAY_ID} .dsh-restart-spin {
+  color: #c2cad6;
+}
+#${OVERLAY_ID} .dsh-restart-arc {
+  transform-origin: 24px 24px;
+  animation: dsh-restart-turn .85s linear infinite;
+}
+@keyframes dsh-restart-turn {
+  to { transform: rotate(360deg); }
+}
+#${OVERLAY_ID} .dsh-restart-text {
+  font-size: 15px;
+  letter-spacing: .3px;
+}
+#${OVERLAY_ID} .dsh-restart-sub {
+  margin-top: -12px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary, #6b6b6b);
+}
+html[data-ds-dark-theme] #${OVERLAY_ID} .dsh-restart-sub {
+  color: #a8a8a8;
+}
 #dsh-restart-toast {
   position: fixed;
   left: 50%;
@@ -261,19 +326,62 @@ html[data-ds-dark-theme] #${POPUP_ID} .dsh-menu-sep::after {
 }
 `
 
+    /* ------------------------------------------------------ restart curtain */
+
+    let curtainTimer = 0
+
+    // Ring at r=21 in a 48-unit viewBox, drawn as a 92° arc that keeps turning:
+    // the helper waits 1.2s before it kills the app, so this is what the window
+    // shows in that gap and while the relaunch happens.
+    function showRestarting() {
+      if (document.getElementById(OVERLAY_ID) !== null) return
+      ensureStyle()
+      const overlay = document.createElement('div')
+      overlay.id = OVERLAY_ID
+      overlay.setAttribute('role', 'status')
+      overlay.setAttribute('aria-live', 'polite')
+      overlay.innerHTML = `
+      <svg class="dsh-restart-spin" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="3.5"></circle>
+        <circle class="dsh-restart-arc" cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="34 98"></circle>
+      </svg>
+      <div class="dsh-restart-text">正在重启 DSH</div>
+      <div class="dsh-restart-sub">窗口马上回来</div>`
+      document.body.append(overlay)
+      // If the request is refused, or the helper never fires, the app stays
+      // alive — lift the curtain instead of trapping the window behind it.
+      curtainTimer = setTimeout(() => hideRestarting(), 8000)
+    }
+
+    function hideRestarting() {
+      clearTimeout(curtainTimer)
+      const overlay = document.getElementById(OVERLAY_ID)
+      if (overlay === null) return
+      overlay.classList.add('dsh-restart-out')
+      setTimeout(() => overlay.remove(), 200)
+    }
+
     // One restart at a time: a held Ctrl+R repeats keydown, and two helpers
     // racing would stop and relaunch the app twice.
     let restarting = false
     function restart() {
       if (restarting) return null
       restarting = true
+      showRestarting()
       return fetch('dsh-restart/restart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
         .then((response) => {
-          if (!response.ok) restarting = false
-          return response.ok ? response.json() : null
+          if (!response.ok) {
+            restarting = false
+            hideRestarting()
+            toast(response.status === 501 ? '重启只在 DSH 桌面端可用' : '重启没有启动起来')
+            return null
+          }
+          return response.json()
         })
         .catch(() => {
           restarting = false
+          hideRestarting()
+          toast('重启请求失败，看一眼宿主日志')
           return null
         })
     }
