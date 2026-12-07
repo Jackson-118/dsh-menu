@@ -27,7 +27,7 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
    | 设置 | `Ctrl+,` | 直接打开 DSH 自己的「设置」窗口（不经过账号菜单） |
 
 4. 「重启 DSH」下面有一条分栏线，跟原生菜单的分隔线同一位置、同一颜色、同一粗细。
-5. 点「重启 DSH」（或按 `Ctrl+R`）之后，整个窗口会盖上一层磨砂重启幕布：中间一个转圈、一行「正在重启 DSH」、下面一行小字「窗口马上回来」，深色主题会跟着换色。幕布在发请求之前就铺上，所以真正关窗口之前那一段不会留白；请求被拒时会在 8 秒内自动收起，不会把界面锁死。
+5. 点「重启 DSH」（或按 `Ctrl+R`）之后，整个窗口先盖上一层和 DSH 冷启动同款的启动页：上方 `HARNESS` 字标、中间游动的鲸鱼、下方 `Loading plugins…`；白底（深色主题为深灰底），不虚化、不带中文。幕布在发请求之前就铺上，所以真正关窗口之前那一段不会留白；请求被拒时会在 8 秒内自动收起，不会把界面锁死。
 
 ## 快捷键
 
@@ -46,6 +46,13 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
 - 这里不能用 `Start-Process`：宿主把子进程放在随退出关闭的 Job 里，助手是宿主的子进程，它拉起的应用会跟着 Job 一起被清掉，表现就是「关掉了，再也没回来」。经系统外壳启动的进程不在那个 Job 里，能活下来。
 
 进程名不是写死的：助手用当前可执行文件的文件名去匹配，并且只接受名字里带 `deepseek` / `harness` 的镜像，避免在别的环境里把所有 node 进程一起杀掉。
+
+## 重启幕布
+
+- 幕布是客户端在窗口里铺的一层 `position: fixed; inset: 0` 的 div，层级高于设置窗口和菜单，低于窗口标题栏与原生模态窗口。
+- 构图照 DSH 启动页的实测值：`HARNESS` 16px / 600 字重 / `letter-spacing: .08em`，卡片 `gap: 16px`、整体垂直居中，下方 `Loading plugins…` 12px 灰字；鲸鱼容器 150×78，保持启动页的三段式节奏。
+- 鲸鱼 SVG 直接内联进 `client.js`（约 20KB，不额外请求）；黑色描边改成 `currentColor`，深色主题自动变白；所有 class / id / keyframes 都带 `dsh-` 前缀，不污染宿主样式；`prefers-reduced-motion: reduce` 时停掉动画。
+- 8 秒兜底：请求被拒或宿主没有退出时，幕布自动收起，不把界面锁死。
 
 ## 资源占用怎么做的
 
@@ -83,4 +90,4 @@ MIT
 
 ---
 
-A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (the shell's own `Ctrl+,`). Windows desktop only.
+A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (the shell's own `Ctrl+,`). Restarting shows a boot-style screen with the `HARNESS` wordmark, an animated whale, and `Loading plugins…`, matching the app's cold-start page. Windows desktop only.
