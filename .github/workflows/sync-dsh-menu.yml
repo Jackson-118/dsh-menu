@@ -19,14 +19,14 @@ jobs:
         run: |
           set -e
           mkdir -p assets locale
-          curl -fsSL 'https://aka.doubaocdn.com/s/WsoowXabWy' -o client.js
-          curl -fsSL 'https://aka.doubaocdn.com/s/VekbpyNwcw' -o README.md
-          curl -fsSL 'https://aka.doubaocdn.com/s/r2IdCq1UVB' -o CHANGELOG.md
-          curl -fsSL 'https://aka.doubaocdn.com/s/7IExUbqKrc' -o package.json
-          curl -fsSL 'https://aka.doubaocdn.com/s/CLinVDVbV3' -o locale/en.json
-          curl -fsSL 'https://aka.doubaocdn.com/s/JUoBDpEJB7' -o locale/zh.json
-          curl -fsSL 'https://aka.doubaocdn.com/s/qxu2j6jX4y' -o screenshots.json
-          curl -fsSL 'https://aka.doubaocdn.com/s/4XyUdQWkUj' -o assets/screenshot-settings.png
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/NUcD6dSkdp' -o client.js
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/VekbpyNwcw' -o README.md
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/r2IdCq1UVB' -o CHANGELOG.md
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/7IExUbqKrc' -o package.json
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/CLinVDVbV3' -o locale/en.json
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/JUoBDpEJB7' -o locale/zh.json
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/qxu2j6jX4y' -o screenshots.json
+          curl -kfsSL --retry 3 'https://aka.doubaocdn.com/s/4XyUdQWkUj' -o assets/screenshot-settings.png
       - name: Commit files
         run: |
           git config user.name 'github-actions[bot]'
