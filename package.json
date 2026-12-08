@@ -1,7 +1,7 @@
 {
   "name": "@manbaout-08/dsh-menu",
-  "version": "1.4.0",
-  "description": "Adds a 「菜单」 (Menu) button to the DSH window caption bar: restart the desktop app (Ctrl+R) with a boot-style HARNESS whale loading screen, a per-process memory and CPU panel, and the app's native settings window (the shell's own Ctrl+,).",
+  "version": "1.5.1",
+  "description": "Adds a 「菜单」 (Menu) button to the DSH window caption bar and a settings gear beside the sidebar account row: restart the desktop app (Ctrl+R) with a boot-style HARNESS whale loading screen, a per-process memory and CPU panel, and the app's native settings window (the shell's own Ctrl+,).",
   "type": "module",
   "main": "index.js",
   "license": "MIT",
@@ -23,7 +23,8 @@
     "menu",
     "restart",
     "resources",
-    "desktop"
+    "desktop",
+    "settings"
   ],
   "exports": {
     ".": "./index.js",

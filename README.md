@@ -1,6 +1,6 @@
 # dsh-menu
 
-给 DSH 桌面端加一个「菜单」：窗口标题栏「编辑」右边多一个「菜单」按钮，点开三项——`重启 DSH`、`资源占用`、`设置`。
+给 DSH 桌面端加一个「菜单」：窗口标题栏「编辑」右边多一个「菜单」按钮，点开三项——`重启 DSH`、`资源占用`、`设置`。左下角账号行还多一个设置齿轮，点头像右侧的齿轮会先顿一下、再借惯性转两圈，同时打开原生设置。
 
 > 只支持 **Windows 桌面端**（`DeepSeek Harness.exe`）。在 `dsh web` 或 Linux / macOS 上装它，没有标题栏菜单条可挂，也不会误杀进程。
 
@@ -28,6 +28,14 @@ dsh plugin --profile desktop add @manbaout-08/dsh-menu
 
 4. 「重启 DSH」下面有一条分栏线，跟原生菜单的分隔线同一位置、同一颜色、同一粗细。
 5. 点「重启 DSH」（或按 `Ctrl+R`）之后，整个界面先盖上一层和 DSH 冷启动同款的启动页：上方 `HARNESS` 字标、中间游动的鲸鱼、下方 `Loading plugins…`；白底（深色主题为深灰底），不虚化、不带中文。幕布在发请求之前就铺上，所以真正关窗口之前那一段不会留白；请求被拒时会在 8 秒内自动收起，不会把界面锁死。
+
+## 左下角的设置齿轮
+
+账号行（头像 + 名字）右侧多一个 28×28 的设置按钮，图标取 64px 透明底齿轮原图、缩到 18px 显示；深色主题自动反相，侧栏收窄到只剩图标时按钮自动隐藏。位置是账号行内的右对齐动作，不新开第二排底栏。
+
+点击时图标先向左压 11°（按下触感），松手后按 `0 → -40°（17%）→ 720°` 的曲线借惯性转两圈，总时长 `1.75s`。按钮在动画走到右转段时直接调用设置外壳的 `openSettings`，不经过左下角的账号菜单，也不会额外注册快捷键——DSH 本来就有的 `Ctrl+,` 仍然有效。设置已经打开时重复点击不会叠出第二个窗口。
+
+鼠标悬停 500ms 后显示和 DSH 原生一致的深色圆角提示：`#2c2c2e` 底、13px 白字、8px 圆角，右侧是 `#525254` 的 `Ctrl + ,` 快捷键胶囊；不再使用浏览器自带的方框 `title` 提示。齿轮在窗口底部，提示会自动翻到按钮上方，并避开侧栏裁剪。点击或按下齿轮会立刻收起提示，设置打开期间不显示；关闭设置后提示也不会残留，必须先把指针移出齿轮再重新悬停。
 
 ## 快捷键
 
@@ -90,4 +98,4 @@ MIT
 
 ---
 
-A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (the shell's own `Ctrl+,`). Restarting shows a boot-style screen with the `HARNESS` wordmark, an animated whale, and `Loading plugins…`, matching the app's cold-start page. Windows desktop only.
+A 「菜单」 (Menu) button in the DSH window caption bar, beside the app's own 应用/编辑 items: restart the desktop app (`Ctrl+R`), a per-process memory/CPU panel, and a jump to the app's native settings window (the shell's own `Ctrl+,`). Restarting shows a boot-style screen with the `HARNESS` wordmark, an animated whale, and `Loading plugins…`, matching the app's cold-start page. A gear beside the sidebar account row opens the same native settings directly, with a short left-press / inertia spin. Windows desktop only.
