@@ -1,0 +1,37 @@
+name: sync-dsh-menu
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-dsh-menu.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch release files
+        run: |
+          set -e
+          mkdir -p assets locale
+          curl -fsSL 'https://aka.doubaocdn.com/s/WsoowXabWy' -o client.js
+          curl -fsSL 'https://aka.doubaocdn.com/s/VekbpyNwcw' -o README.md
+          curl -fsSL 'https://aka.doubaocdn.com/s/r2IdCq1UVB' -o CHANGELOG.md
+          curl -fsSL 'https://aka.doubaocdn.com/s/7IExUbqKrc' -o package.json
+          curl -fsSL 'https://aka.doubaocdn.com/s/CLinVDVbV3' -o locale/en.json
+          curl -fsSL 'https://aka.doubaocdn.com/s/JUoBDpEJB7' -o locale/zh.json
+          curl -fsSL 'https://aka.doubaocdn.com/s/qxu2j6jX4y' -o screenshots.json
+          curl -fsSL 'https://aka.doubaocdn.com/s/4XyUdQWkUj' -o assets/screenshot-settings.png
+      - name: Commit files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add client.js README.md CHANGELOG.md package.json locale/en.json locale/zh.json screenshots.json assets/screenshot-settings.png
+          git diff --cached --quiet && exit 0
+          git commit -m 'Match native tooltip timing and clear the settings hint on close'
+          git push origin HEAD:main
