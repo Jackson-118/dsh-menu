@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/dsh-menu-screenshot.webp.b64'
+      - '.github/workflows/decode-dsh-screenshot.yml'
   workflow_dispatch:
 
 permissions:
