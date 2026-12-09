@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Menu",
-    "description": "Adds a Menu button beside the app menus, plus a settings gear in the sidebar account row: restart DSH with a boot-style whale loading screen, a resource panel, and the app settings."
+    "description": "Adds a Menu button beside the app menus: restart DSH with a boot-style whale loading screen, a resource panel, and the app settings. The sidebar settings gear ships separately as dsh-setting."
   }
 }
