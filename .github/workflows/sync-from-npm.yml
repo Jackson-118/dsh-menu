@@ -20,10 +20,13 @@ jobs:
       - name: Pack and extract published 1.6.0
         run: |
           set -euo pipefail
-          for i in 1 2 3 4 5 6; do
-            if npm pack @manbaout-08/dsh-menu@1.6.0 --registry=https://registry.npmjs.org; then break; fi
-            echo "retry $i"; sleep 20
+          ok=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if npm pack @manbaout-08/dsh-menu@1.6.0 --registry=https://registry.npmjs.org --pack-destination .; then ok=1; break; fi
+            echo "retry $i"; sleep 15
           done
+          [ "$ok" = 1 ] || { echo "npm pack failed"; exit 1; }
+          ls -la
           tar -xzf manbaout-08-dsh-menu-1.6.0.tgz
           cp package/client.js client.js
           cp package/package.json package.json
