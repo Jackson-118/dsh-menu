@@ -1,0 +1,44 @@
+name: Sync repo from npm 1.6.0
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-from-npm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pack and extract published 1.6.0
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6; do
+            if npm pack @manbaout-08/dsh-menu@1.6.0 --registry=https://registry.npmjs.org; then break; fi
+            echo "retry $i"; sleep 20
+          done
+          tar -xzf manbaout-08-dsh-menu-1.6.0.tgz
+          cp package/client.js client.js
+          cp package/package.json package.json
+          cp package/README.md README.md
+          cp package/CHANGELOG.md CHANGELOG.md
+          mkdir -p locale
+          cp package/locale/zh.json locale/zh.json
+          cp package/locale/en.json locale/en.json
+          printf '[\n  "assets/screenshot-menu.png",\n  "assets/screenshot-restart.png"\n]\n' > screenshots.json
+          git rm -f --ignore-unmatch assets/screenshot-settings.webp
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "dsh-menu-bot"
+          git config user.email "dsh-menu-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "release: 1.6.0 - settings gear split into dsh-setting"
+          git push
